@@ -29,14 +29,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     subsidy_decision_date: string | null
     subsidy_identifier: string
   }> = {}
-  if (body.contract_year) {
+  // Год не всегда указывают в форме — тогда берём его из даты договора, иначе реквизиты
+  // не подставятся (так остались пустыми договоры «Археологии», «Доверия» и др.).
+  const grbsYear = Number(body.contract_year) || (body.contract_date ? Number(String(body.contract_date).slice(0, 4)) : null)
+  if (grbsYear) {
     const { data: project } = await supabase.from('projects').select('tech_direction').eq('id', id).single()
     if (project?.tech_direction) {
       const { data: decision } = await supabase
         .from('direction_grbs_decisions')
         .select('*')
         .eq('tech_direction', project.tech_direction)
-        .eq('year', body.contract_year)
+        .eq('year', grbsYear)
         .maybeSingle()
       if (decision) {
         grbs = {
